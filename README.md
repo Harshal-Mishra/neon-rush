@@ -12,12 +12,20 @@
 |---|---|---|
 | Steer | ← → or A / D | hold the left or right half of the screen |
 | Nitro | Space or ↑ | NITRO button |
-| Pause / sound | P / M | buttons on the right |
+| Pause / sound / effects | P / M / E | buttons on the right |
 
 - **Near misses:** pass a car close without touching it. Chain them for a combo (×2, ×3…). Each one fills your nitro.
 - **Nitro:** you go faster, the screen warps, and every point counts double.
 - **Power-ups:** a **shield** that absorbs one crash (the car you hit gets launched instead), **slow-mo** for 6 seconds, and a **magnet** that pulls in coins.
 - **Crash:** the car breaks apart in slow motion and the camera swings around the wreck. Your best score is saved.
+
+## God Mode
+
+Hit **⚡ GOD MODE** on the menu for a no-rules run:
+- **You control the speed.** Each tap of ↑ or ↓ changes it by exactly 1 km/h. Hold the key and it keeps going, faster the longer you hold. There's no top speed.
+- **Nitro never runs out** (Space).
+- **You can't crash.** Any car you hit explodes, with a fireball, a shockwave ring, sparks, and the car shattering into flying pieces. Smashes chain into combos.
+- **T** turns traffic on or off (for a pure top-speed run). **E** turns effects on or off (in any mode) if the explosions and blur get to be too much.
 
 ## Four zones
 
