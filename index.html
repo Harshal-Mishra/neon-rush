@@ -699,12 +699,12 @@ function autopilot(){
     for(const v of traffic){if(v.userData.fly)continue;const u=v.userData;const lx=u.change?Math.min(Math.abs(LANES[u.change.to]-LANES[l]),Math.abs(v.position.x-LANES[l])):Math.abs(v.position.x-LANES[l]);
       if(lx<u.W/2+1.25&&v.position.z<u.L/2+2.5){const d=-v.position.z-u.L/2;if(d<clear)clear=d;}}
     const x0=Math.min(player.x,LANES[l])-1.1,x1=Math.max(player.x,LANES[l])+1.1;let blocked=false;
-    for(const v of traffic){if(v.userData.fly)continue;const u=v.userData;if(v.position.x+u.W/2>x0&&v.position.x-u.W/2<x1&&v.position.z>-(u.L/2+9)&&v.position.z<u.L/2+2.6&&Math.abs(v.position.x-player.x)>.3){blocked=true;}}
-    let s=Math.min(clear,160)-Math.abs(LANES[l]-player.x)*3;if(blocked&&Math.abs(LANES[l]-player.x)>.5)s-=1000;
+    for(const v of traffic){if(v.userData.fly)continue;const u=v.userData;const vx=u.change?LANES[u.change.to]:v.position.x;if(Math.max(v.position.x,vx)+u.W/2>x0&&Math.min(v.position.x,vx)-u.W/2<x1&&v.position.z>-(u.L/2+4+(speed-u.v)*.55)&&v.position.z<u.L/2+2.8){blocked=true;}}
+    let s=Math.min(clear,200)-Math.abs(LANES[l]-player.x)*2;if(blocked&&Math.abs(LANES[l]-player.x)>.5)s-=1000;
     for(const c of coins)if(Math.abs(c.position.x-LANES[l])<1&&c.position.z>-60&&c.position.z<0)s+=6;
     if(s>bestS){bestS=s;bestL=l;}}
   const tx=LANES[bestL];const steer=clamp((tx-player.x)*.9-player.vx*.08,-1,1);
-  return{steer,boost:nitro>.55&&bestS>110};
+  return{steer,boost:nitro>.5&&bestS>150};
 }
 
 /* ================= main loop ================= */
@@ -801,8 +801,8 @@ function frame(now){
   sky.position.copy(camera.position);
 
   // camera
-  if(state==='crash'||state==='over'){crashT+=dt;const a=crashT*.35;const cx=player.x;
-    camera.position.set(cx+Math.sin(a)*9,3.2+crashT*.25,Math.cos(a)*9-1);camera.lookAt(cx,.8,-2);
+  if(state==='crash'||state==='over'){crashT+=dt;const a=Math.sin(crashT*.45)*1.05;const cx=player.x;
+    camera.position.set(clamp(cx+Math.sin(a)*7.5,-11,11),3+Math.min(crashT,6)*.25,Math.cos(a)*7.5-1);camera.lookAt(cx,.8,-2);
     if(state==='crash'&&crashT>2.1)gameOver();
     if(state==='over'&&crashT>40)crashT=0;}
   else{camX=lerp(camX,player.x*.55,Math.min(1,dt*5));
