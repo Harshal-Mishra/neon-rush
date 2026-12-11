@@ -577,7 +577,7 @@ function updateTraffic(wdt,dt){
     if(state!=='play'&&state!=='menu')continue;
     const dx=Math.abs(v.position.x-player.x),dz=Math.abs(v.position.z);
     if(dx<u.W/2+.86&&(dz<u.L/2+2.0||crossed)){hit(v);continue;}
-    if(!u.passed&&v.position.z>0){u.passed=true;const gap=dx-(u.W/2+.95);if(gap<1.2)nearMiss(v,gap);}
+    if(!u.passed&&v.position.z>0){u.passed=true;const gap=dx-(u.W/2+.95);if(gap<1.2&&!godMode)nearMiss(v,gap);}
   }
 }
 function hit(v){
@@ -663,7 +663,7 @@ function smash(v){
   const side=Math.sign(v.position.x-player.x)||(Math.random()<.5?-1:1);
   v.updateMatrixWorld(true);
   for(const m of [...v.children]){scene.attach(m);
-    debris.push({m,v:new THREE.Vector3(side*rnd(3,13)+rnd(-5,5),rnd(7,20),-speed*rnd(.75,1.08)-rnd(0,8)),w:new THREE.Vector3(rnd(-12,12),rnd(-12,12),rnd(-12,12))});}
+    debris.push({m,v:new THREE.Vector3(side*rnd(6,16)+rnd(-4,4),rnd(9,22),-speed*rnd(.95,1.25)-rnd(4,14)),w:new THREE.Vector3(rnd(-12,12),rnd(-12,12),rnd(-12,12))});}
   scene.remove(v);
 }
 
@@ -688,7 +688,7 @@ function gameOver(){
 
 /* ---------- HUD ---------- */
 let popN=0;
-function popup(text,color,sub){if(state==='menu')return;const d=document.createElement('div');d.className='pop';d.style.color=color;d.style.top=(popN%3)*-34+'px';popN++;
+function popup(text,color,sub){if(state==='menu')return;const ex=$('popups').children;while(ex.length>1)ex[0].remove();const d=document.createElement('div');d.className='pop';d.style.color=color;d.style.top=(popN%3)*-34+'px';popN++;
   d.innerHTML=text+(sub?`<small>${sub}</small>`:'');$('popups').appendChild(d);setTimeout(()=>d.remove(),1200);}
 function banner(z,loop){const b=$('banner');b.style.color='#'+new THREE.Color(z.edge).getHexString();
   b.innerHTML=`<small>ZONE ${(ZONES.indexOf(z)+1)}${loop>0?' · LOOP '+(loop+1):''}</small>${z.name}`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');}
@@ -777,7 +777,7 @@ function frame(now){
     else{steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)+touchSteer;steer=clamp(steer,-1,1);
       boostIn=godMode?!!(keys.Space||keys.ShiftLeft||keys.ShiftRight||touchBoost):!!(keys.Space||keys.ArrowUp||keys.KeyW||keys.ShiftLeft||keys.ShiftRight||touchBoost);
       if(godMode){const acc=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
-        if(acc){holdT+=dt;if(holdT>.35)godV+=acc*Math.min(3000,15+Math.pow(holdT-.35,2)*220)*dt/3.6;}else holdT=0;
+        if(acc){holdT+=dt;if(holdT>.35)godV+=acc*Math.min(3000,15+Math.pow(holdT-.35,2)*110)*dt/3.6;}else holdT=0;
         if(!acc&&document.body.classList.contains('touch')&&godV<70)godV+=6*dt;godV=Math.max(0,godV);}}}
   boosting=alive&&boostIn&&nitro>.02;
   if(boosting&&!wasBoosting)sfx.boost();wasBoosting=boosting;
