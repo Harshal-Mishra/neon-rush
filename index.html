@@ -207,7 +207,7 @@ const ZONES=[
  {name:'NEON CITY',     fog:0x1c0636,fogD:.0040,top:0x030012,hor:0xff2a9d,sunA:0xffe14d,sunB:0xff2a6d,grid:0xff2bd6,line:0x00f0ff,edge:0xff2bd6,dim:1,  sun:1,   storm:0,mount:1,  decor:'city'},
  {name:'SUNSET DESERT', fog:0x3d0c2c,fogD:.0031,top:0x150030,hor:0xff6a3d,sunA:0xfff27a,sunB:0xff3d7f,grid:0xff7b00,line:0xffd000,edge:0xff4fa0,dim:1,  sun:1.3, storm:0,mount:1,  decor:'desert'},
  {name:'HYPER TUNNEL',  fog:0x050218,fogD:.0058,top:0x000000,hor:0x12062a,sunA:0x000000,sunB:0x000000,grid:0x00ffd0,line:0x00ffd0,edge:0x8a5cff,dim:.06,sun:0,   storm:0,mount:0,  decor:'tunnel'},
- {name:'THUNDERSTORM',  fog:0x0c1428,fogD:.0052,top:0x01030a,hor:0x223a66,sunA:0x9fb8ff,sunB:0x3d5bff,grid:0x3d7bff,line:0x9fd8ff,edge:0x4d8bff,dim:.75,sun:.12, storm:1,mount:.55,decor:'storm'},
+ {name:'THUNDERSTORM',  fog:0x0c1428,fogD:.0052,top:0x01030a,hor:0x223a66,sunA:0x9fb8ff,sunB:0x3d5bff,grid:0x3d7bff,line:0x9fd8ff,edge:0x4d8bff,dim:.75,sun:0,   storm:1,mount:.55,decor:'storm'},
 ];
 const ZONE_LEN=1800, LOOKAHEAD=650;
 const zoneIdx=d=>Math.floor(Math.max(0,d)/ZONE_LEN);
@@ -511,7 +511,7 @@ function resetGame(){
   shieldMesh.scale.set(1.6,1.1,2.9);shieldMesh.position.y=.75;shieldMesh.visible=false;car.add(shieldMesh);
   magnetMesh=new THREE.Mesh(new THREE.TorusGeometry(2.6,.06,6,48).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:new THREE.Color(0xff2bd6).multiplyScalar(3),transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));
   magnetMesh.position.y=.1;magnetMesh.visible=false;car.add(magnetMesh);
-  player={x:0,vx:0};dist=START_ZONE*ZONE_LEN;score=0;speed=0;nitro=.35;boostVis=0;boosting=false;combo=0;comboT=0;bestCombo=0;nearCount=0;coinCount=0;topSpeed=0;
+  player={x:0,vx:0};dist=START_ZONE*ZONE_LEN;score=0;speed=0;nitro=AUTO?.9:.35;boostVis=0;boosting=false;combo=0;comboT=0;bestCombo=0;nearCount=0;coinCount=0;topSpeed=0;
   shield=0;slow=0;magnet=0;tScale=1;shake=0;flash=0;camX=0;crashT=0;wasBoosting=false;edgeT=0;lightT=rnd(2,5);trafficAcc=0;rowGap=60;coinAcc=0;powerAcc=-300;
   lastZone=zoneIdx(dist);setPalette(zoneOf(dist),true);
   for(const k in spawnAcc)spawnAcc[k]=0;
