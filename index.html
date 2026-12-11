@@ -827,6 +827,7 @@ function frame(now){
 
   if(state==='play')updateHUD();
   composer.render(dt);
+  if(window.__cap)window.__cap(renderer.domElement);
 }
 
 /* attract-mode crash handling: wrap crash() */
