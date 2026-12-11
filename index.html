@@ -199,7 +199,7 @@ composer.addPass(new OutputPass());
 }
 
 const hemi=new THREE.HemisphereLight(0x9a7bff,0x14001f,0.35);scene.add(hemi);
-const keyL=new THREE.DirectionalLight(0xff5fc8,0.9);keyL.position.set(-3,6,-10);scene.add(keyL);
+const keyL=new THREE.DirectionalLight(0xff5fc8,0.45);keyL.position.set(-3,6,-10);scene.add(keyL);
 const rimL=new THREE.DirectionalLight(0x40e8ff,0.22);rimL.position.set(4,4,12);scene.add(rimL);
 
 /* ================= zones / palette ================= */
@@ -242,7 +242,7 @@ const sun=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
     vec3 c=mix(uB,uA,clamp(y*.5+.6,0.,1.));
     float disc=smoothstep(1.,.985,d);
     float k=fract(y*7.-uTime*.25);float gw=clamp((.3-y)*.42,0.,.75);disc*=step(gw,k);
-    float glow=exp(-max(d-1.,0.)*4.)*.32*step(1.,d)+exp(-d*1.2)*.18;
+    float glow=(exp(-max(d-1.,0.)*4.)*.32*step(1.,d)+exp(-d*1.2)*.18)*smoothstep(.5,.3,max(abs(p.x),abs(p.y)));
     gl_FragColor=vec4((c*disc*1.25+mix(uA,uB,.6)*glow)*uDim,1.);}`}));
 sun.scale.set(780,780,1);sun.position.set(0,105,-1560);scene.add(sun);
 
@@ -328,7 +328,7 @@ function buildCar(isPlayer){
     mesh(B(1.86,.07,.42),bm,0,1.06,2.0,g);for(const s of[-1,1])mesh(B(.07,.3,.12),bm,s*.7,.88,2.0,g);
     mesh(B(1.86,.03,.04),acc,0,1.1,2.2,g);
     for(const s of[-1,1])mesh(B(.42,.1,.05),headMat,s*.62,.6,-L/2-.02,g);
-    const ug=new THREE.Mesh(new THREE.PlaneGeometry(3.4,6).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:glowTex,color:new THREE.Color(0x00f0ff).multiplyScalar(1.1),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const ug=new THREE.Mesh(new THREE.PlaneGeometry(3.4,6).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:glowTex,color:new THREE.Color(0x00f0ff).multiplyScalar(.75),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
     ug.position.y=.03;g.add(ug);
     const beam=new THREE.Mesh(new THREE.PlaneGeometry(7,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:beamTex,color:new THREE.Color(0xd8e8ff).multiplyScalar(.45),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
     beam.position.set(0,.04,-L/2-15);beam.rotation.y=Math.PI;g.add(beam);
@@ -796,7 +796,7 @@ function frame(now){
   const un=sun.material.uniforms;un.uA.value.copy(P.sunA);un.uB.value.copy(P.sunB);un.uDim.value=P.sun;un.uTime.value=time;sun.visible=P.sun>.01;
   mLineMat.color.copy(P.grid).multiplyScalar(1.6*P.mount);mountains.visible=P.mount>.02;
   poleHead.color.copy(P.edge).multiplyScalar(4);trimMat.color.copy(P.edge).multiplyScalar(2.6);frondMat.color.copy(P.edge).multiplyScalar(.35);
-  archA.color.copy(P.line).multiplyScalar(4);archB.color.copy(P.edge).multiplyScalar(4);
+  archA.color.copy(P.line).multiplyScalar(2.1);archB.color.copy(P.edge).multiplyScalar(2.1);
   hemi.intensity=.35+flash*P.storm*2.5;
   sky.position.copy(camera.position);
 
