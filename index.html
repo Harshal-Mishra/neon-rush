@@ -541,12 +541,12 @@ function laneBlocked(l,z0,z1,ignore){for(const v of traffic){if(v===ignore||v.us
   const lane=u.change?u.change.to:u.lane;if((lane===l||u.lane===l)&&v.position.z>z0-u.L/2&&v.position.z<z1+u.L/2)return true;}return false;}
 function spawnRow(zAt=SPAWN_Z){
   const d=dist,diff=clamp(d/9000,0,1);
-  let n=1;if(Math.random()<.25+diff*.5)n++;if(Math.random()<diff*.35)n++;
-  const near=new Set();for(const v of traffic){if(v.userData.fly)continue;if(Math.abs(v.position.z-zAt)<34)near.add(v.userData.lane);}
+  let n=1;if(Math.random()<.3+diff*.55)n++;const rowV=rnd(19,29);
+  const near=new Set();for(const v of traffic){if(v.userData.fly)continue;if(Math.abs(v.position.z-zAt)<30)near.add(v.userData.lane);}
   const order=[0,1,2,3].sort(()=>Math.random()-.5);const chosen=[];
-  for(const l of order){if(chosen.length>=n)break;if(near.has(l))continue;const u=new Set([...near,...chosen,l]);if(u.size>3)continue;chosen.push(l);}
+  for(const l of order){if(chosen.length>=n)break;if(near.has(l))continue;const u=new Set([...near,...chosen,l]);if(u.size>2)continue;chosen.push(l);}
   for(const l of chosen){const truck=Math.random()<.18+diff*.1;const v=truck?obtain('truck',buildTruck):obtain('car',()=>buildCar(false));
-    const u=v.userData;u.lane=l;u.v=rnd(19,29)*(truck?.86:1);u.passed=false;u.change=null;u.fly=null;u.blinkT=0;
+    const u=v.userData;u.lane=l;u.v=(rowV+rnd(-1.2,1.2))*(truck?.9:1);u.passed=false;u.change=null;u.fly=null;u.blinkT=0;
     v.position.set(LANES[l],0,zAt-rnd(0,14));v.rotation.set(0,0,0);for(const m of u.ind)m.material=amberOff;traffic.push(v);}
 }
 function updateTraffic(wdt,dt){
@@ -572,7 +572,7 @@ function updateTraffic(wdt,dt){
     if(state!=='play'&&state!=='menu')continue;
     const dx=Math.abs(v.position.x-player.x),dz=Math.abs(v.position.z);
     if(dx<u.W/2+.86&&dz<u.L/2+2.0){hit(v);continue;}
-    if(!u.passed&&v.position.z>0){u.passed=true;const gap=dx-(u.W/2+.95);if(gap<1.05)nearMiss(v,gap);}
+    if(!u.passed&&v.position.z>0){u.passed=true;const gap=dx-(u.W/2+.95);if(gap<1.2)nearMiss(v,gap);}
   }
 }
 function hit(v){
@@ -585,7 +585,7 @@ function hit(v){
 function nearMiss(v,gap){
   combo++;comboT=2.6;nearCount++;bestCombo=Math.max(bestCombo,combo);
   const pts=100*combo*(boosting?2:1);score+=pts;nitro=Math.min(1,nitro+.2);
-  const close=gap<.45;
+  const close=gap<.5;
   popup((close?'RAZOR CLOSE':'NEAR MISS')+(combo>1?' ×'+combo:''),close?'#ff2bd6':'#00f0ff','+'+pts);
   sfx.near(combo);shake=Math.max(shake,.25);
   const side=Math.sign(v.position.x-player.x)||1;
@@ -695,16 +695,19 @@ function startGame(){if(paused)togglePause();resetGame();state='play';auto=AUTO;
 
 function autopilot(){
   let bestL=0,bestS=-1e9;
-  for(let l=0;l<4;l++){let clear=400;
+  for(let l=0;l<4;l++){let clear=20;
     for(const v of traffic){if(v.userData.fly)continue;const u=v.userData;const lx=u.change?Math.min(Math.abs(LANES[u.change.to]-LANES[l]),Math.abs(v.position.x-LANES[l])):Math.abs(v.position.x-LANES[l]);
-      if(lx<u.W/2+1.25&&v.position.z<u.L/2+2.5){const d=-v.position.z-u.L/2;if(d<clear)clear=d;}}
-    const x0=Math.min(player.x,LANES[l])-1.1,x1=Math.max(player.x,LANES[l])+1.1;let blocked=false;
-    for(const v of traffic){if(v.userData.fly)continue;const u=v.userData;const vx=u.change?LANES[u.change.to]:v.position.x;if(Math.max(v.position.x,vx)+u.W/2>x0&&Math.min(v.position.x,vx)-u.W/2<x1&&v.position.z>-(u.L/2+4+(speed-u.v)*.55)&&v.position.z<u.L/2+2.8){blocked=true;}}
-    let s=Math.min(clear,200)-Math.abs(LANES[l]-player.x)*2;if(blocked&&Math.abs(LANES[l]-player.x)>.5)s-=1000;
+      if(lx<u.W/2+1.25&&v.position.z<u.L/2+2.5){const d=-v.position.z-u.L/2-2.2;const ttc=d<=0?-1:d/Math.max(2,speed-u.v);if(ttc<clear)clear=ttc;}}
+    clear*=12;
+    const mv=LANES[l]-player.x,dir=Math.sign(mv);let blocked=false;
+    if(Math.abs(mv)>.5)for(const v of traffic){if(v.userData.fly)continue;const u=v.userData;
+      if(!(v.position.z>-(u.L/2+4+(speed-u.v)*.55)&&v.position.z<u.L/2+2.8))continue;
+      for(const cx of[v.position.x,u.change?LANES[u.change.to]:v.position.x]){const d=(cx-player.x)*dir;if(d>.6&&d<Math.abs(mv)+u.W/2+1.0)blocked=true;}}
+    let s=clear-Math.abs(LANES[l]-player.x)*1.5;if(blocked&&Math.abs(LANES[l]-player.x)>.5)s-=1000;
     for(const c of coins)if(Math.abs(c.position.x-LANES[l])<1&&c.position.z>-60&&c.position.z<0)s+=6;
     if(s>bestS){bestS=s;bestL=l;}}
   const tx=LANES[bestL];const steer=clamp((tx-player.x)*.9-player.vx*.08,-1,1);
-  return{steer,boost:nitro>.5&&bestS>150};
+  return{steer,boost:nitro>.5&&bestS>110};
 }
 
 /* ================= main loop ================= */
@@ -812,9 +815,6 @@ function frame(now){
   const fovT=(state==='crash'||state==='over')?55:62+(speed-38)*.16+boostVis*16;
   camera.fov=lerp(camera.fov,fovT,Math.min(1,dt*3));camera.updateProjectionMatrix();
 
-  // menu attract: restart quietly after a crash
-  if(state==='menu'){}
-
   // post fx
   const fu=fx.uniforms;fu.uBlur.value=boostVis*.9+(state==='crash'?.2:0);fu.uCA.value=boostVis*1.2+shake*.8+(slow>0?.5:0);
   fu.uTime.value=time;fu.uFlash.value=flash*(state==='crash'?.5:.18);fu.uSlow.value=lerp(fu.uSlow.value,slow>0?1:0,Math.min(1,dt*4));
@@ -829,7 +829,6 @@ function frame(now){
   composer.render(dt);
 }
 
-function menuCrashGuard(){}
 /* attract-mode crash handling: wrap crash() */
 const _crash=crash;
 crash=function(v){if(state==='menu'){flash=.3;burst(player.x,.9,-1.5,60,0xffa040,9,3);for(const t of traffic)if(Math.abs(t.position.z)<30){t.userData.fly={vx:rnd(-6,6),vy:rnd(6,10),vz:-rnd(5,12),wx:rnd(-3,3),wy:rnd(-3,3),wz:rnd(-3,3)};}return;}_crash(v);};
