@@ -100,6 +100,7 @@ body:not(.touch) .mob{display:none}
     <div><kbd>SPACE</kbd> / <kbd>↑</kbd> nitro</div>
     <div><kbd>P</kbd> pause</div>
     <div><kbd>M</kbd> sound</div>
+    <div><kbd>E</kbd> effects</div>
   </div>
   <div class="keys mob"><div>Hold left / right side to steer</div><div>NITRO button to boost</div></div>
   <div class="hint">Scrape past cars for <b style="color:#00f0ff">near-miss</b> combos. They fill your nitro, and nitro doubles your score. Grab <b style="color:#4ff3ff">shields</b>, <b style="color:#39ff88">slow-mo</b> and <b style="color:#ff2bd6">magnets</b>. Survive the city, the desert, the tunnel and the storm.</div>
@@ -123,7 +124,7 @@ body:not(.touch) .mob{display:none}
 
 <div id="pause" class="overlay hidden"><h2>PAUSED</h2><button class="btn" id="resumeBtn">RESUME</button><button class="btn ghost" id="menuBtn">MAIN MENU</button></div>
 
-<div id="tools"><button id="muteBtn" title="Sound (M)">♪</button><button id="pauseBtn" title="Pause (P)">II</button></div>
+<div id="tools"><button id="muteBtn" title="Sound (M)">♪</button><button id="pauseBtn" title="Pause (P)">II</button><button id="fxBtn" title="Effects on/off (E)">✦</button><button id="trafBtn" title="Traffic on/off (T)" style="display:none">🚗</button></div>
 <div id="nitroBtn">NITRO</div>
 
 <script type="importmap">
@@ -496,7 +497,7 @@ const sfx={
 /* ================= game state ================= */
 const LANES=[-5.4,-1.8,1.8,5.4];
 const SPAWN_Z=-430,DECOR_Z=-700,XLIM=6.05;
-let holdT=0;let state='menu',auto=true,godMode=false,godV=50,smashes=0,smashCombo=0,smashT=0;
+let holdT=0,trafficOn=true,fxOn=localStorage.getItem('neonrush.fx')!=='0';let state='menu',auto=true,godMode=false,godV=50,smashes=0,smashCombo=0,smashT=0;
 let car,player,dist,score,speed,nitro,boostVis,boosting,combo,comboT,bestCombo,nearCount,coinCount,topSpeed;
 let shield,slow,magnet,tScale,shake,flash,camX,crashT,wasBoosting,edgeT,lightT,lastZone,trafficAcc,rowGap,coinAcc,powerAcc;
 const traffic=[],coins=[],powers=[],debris=[],decor=[];
@@ -658,6 +659,7 @@ function smash(v){
   const u=v.userData;const p=v.position.clone();p.y=1;p.z=clamp(p.z,-u.L/2-2.5,1);v.position.z=Math.min(v.position.z,0);
   smashes++;smashCombo++;smashT=2.5;const pts=250*smashCombo*(boosting?2:1);score+=pts;
   popup(pick(['SMASHED','KABOOM','DEMOLISHED','OBLITERATED','TOTALLED'])+(smashCombo>1?' ×'+smashCombo:''),'#ffb020','+'+pts);
+  if(!fxOn){u.fly={vx:(Math.sign(v.position.x-player.x)||1)*rnd(8,14),vy:rnd(8,13),vz:-speed*rnd(.95,1.1)-rnd(3,8),wx:rnd(-5,5),wy:rnd(-4,4),wz:rnd(-6,6)};burst(p.x,p.y,p.z,25,0xffa040,6,2);sfx.shield();return;}
   explode(p,u.kind==='truck'?1.5:1);
   traffic.splice(traffic.indexOf(v),1);
   const side=Math.sign(v.position.x-player.x)||(Math.random()<.5?-1:1);
@@ -717,6 +719,8 @@ addEventListener('keydown',e=>{
   if(godMode&&state==='play'&&!e.repeat&&['ArrowUp','KeyW','ArrowDown','KeyS'].includes(e.code)){godV=Math.max(0,godV+((e.code==='ArrowUp'||e.code==='KeyW')?1:-1)/3.6);}
   if(e.code==='KeyP'||e.code==='Escape')togglePause();
   if(e.code==='KeyM')toggleMute();
+  if(e.code==='KeyE'&&!e.repeat)toggleFx();
+  if(e.code==='KeyT'&&!e.repeat)toggleTraffic();
 });
 addEventListener('keyup',e=>{keys[e.code]=false;});
 function recomputeTouch(){let s=0;for(const x of ptrs.values())s+=x<innerWidth/2?-1:1;touchSteer=clamp(s,-1,1);}
@@ -726,16 +730,20 @@ const endPtr=e=>{ptrs.delete(e.pointerId);recomputeTouch();};
 addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
 const nb=$('nitroBtn');nb.addEventListener('pointerdown',e=>{e.stopPropagation();touchBoost=true;});nb.addEventListener('pointerup',()=>touchBoost=false);nb.addEventListener('pointerleave',()=>touchBoost=false);
 $('playBtn').onclick=()=>{audioInit();startGame(false);};$('godBtn').onclick=()=>{audioInit();startGame(true);};$('againBtn').onclick=()=>{audioInit();startGame(godMode);};
-$('menuBtn').onclick=()=>{togglePause();godMode=false;resetGame();state='menu';auto=true;$('hud').classList.remove('on');$('menu').classList.remove('hidden');};
+$('menuBtn').onclick=()=>{togglePause();godMode=false;$('trafBtn').style.display='none';resetGame();state='menu';auto=true;$('hud').classList.remove('on');$('menu').classList.remove('hidden');};
 $('resumeBtn').onclick=()=>togglePause();$('pauseBtn').onclick=()=>togglePause();$('muteBtn').onclick=()=>{audioInit();toggleMute();};
 function toggleMute(){A.muted=!A.muted;localStorage.setItem('neonrush.muted',A.muted?'1':'0');if(A.master)A.master.gain.setTargetAtTime(A.muted?0:.75,A.ctx.currentTime,.05);$('muteBtn').style.opacity=A.muted?.4:1;}
 $('muteBtn').style.opacity=A.muted?.4:1;
+function toggleFx(){fxOn=!fxOn;localStorage.setItem('neonrush.fx',fxOn?'1':'0');$('fxBtn').style.opacity=fxOn?1:.4;if(state==='play')popup(fxOn?'EFFECTS ON':'EFFECTS OFF','#c9b8ff');}
+function toggleTraffic(){if(!(godMode&&state==='play'))return;trafficOn=!trafficOn;$('trafBtn').style.opacity=trafficOn?1:.4;
+  if(!trafficOn){for(const v of traffic)release(v);traffic.length=0;}popup(trafficOn?'TRAFFIC ON':'TRAFFIC OFF','#c9b8ff');}
+$('fxBtn').onclick=()=>toggleFx();$('trafBtn').onclick=()=>toggleTraffic();$('fxBtn').style.opacity=fxOn?1:.4;
 let paused=false;
 function togglePause(){if(state!=='play'&&!paused)return;paused=!paused;$('pause').classList.toggle('hidden',!paused);if(A.ctx){paused?A.ctx.suspend():A.ctx.resume();}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause();});
-function startGame(god=godMode&&state!=='menu'){if(paused)togglePause();godMode=!!god;godV=50;smashes=0;smashCombo=0;smashT=0;
+function startGame(god=godMode&&state!=='menu'){if(paused)togglePause();godMode=!!god;trafficOn=true;$('trafBtn').style.opacity=1;$('trafBtn').style.display=godMode?'':'none';godV=50;smashes=0;smashCombo=0;smashT=0;
   playerAccent.color.set(godMode?0xffb020:0x00f0ff).multiplyScalar(4);resetGame();state='play';
-  if(godMode){shieldMesh.material.color.set(0xffb020).multiplyScalar(2);setTimeout(()=>popup('↑ ↓ ±1 KM/H · HOLD TO ROCKET','#ffb020','SPACE = INFINITE NITRO · SMASH EVERYTHING'),900);}auto=AUTO;$('menu').classList.add('hidden');$('over').classList.add('hidden');$('hud').classList.add('on');
+  if(godMode){shieldMesh.material.color.set(0xffb020).multiplyScalar(2);setTimeout(()=>popup('↑ ↓ ±1 KM/H · HOLD TO ROCKET','#ffb020','SPACE NITRO ∞ · T TRAFFIC · E EFFECTS'),900);}auto=AUTO;$('menu').classList.add('hidden');$('over').classList.add('hidden');$('hud').classList.add('on');
   setTimeout(()=>banner(zoneOf(dist),0),400);}
 
 function autopilot(){
@@ -808,7 +816,7 @@ function frame(now){
   // spawns
   if(state==='play'||state==='menu'){
     trafficAcc+=dz;rowGap=godMode?17:Math.max(15,38-(dist-START_ZONE*ZONE_LEN)*.0024);
-    if(trafficAcc>rowGap){trafficAcc=0;spawnRow();}
+    if(trafficAcc>rowGap){trafficAcc=0;if(trafficOn||!godMode||state==='menu')spawnRow();}
     coinAcc+=dz;if(coinAcc>150){coinAcc=0;spawnCoins();}
     powerAcc+=dz;if(powerAcc>820&&!godMode){powerAcc=0;spawnPower();}
     if(godMode){smashT-=dt;if(smashT<=0)smashCombo=0;}
@@ -836,7 +844,7 @@ function frame(now){
   updateSparks(wdt,dz);
 
   // speed lines & rain
-  slMat.opacity=boostVis*.75;
+  slMat.opacity=boostVis*(fxOn?.75:.25);
   if(boostVis>.02){for(let i=0;i<NL;i++){const s=slData[i];s.z+=speed*2.2*dt;if(s.z>8){s.z=rnd(-80,-40);}
     const o=i*6;slPos[o]=s.x+camX;slPos[o+1]=s.y;slPos[o+2]=s.z;slPos[o+3]=s.x+camX;slPos[o+4]=s.y;slPos[o+5]=s.z+s.l*(.4+boostVis);}slGeo.attributes.position.needsUpdate=true;}
   rMat.opacity=P.storm*.5;
@@ -861,15 +869,15 @@ function frame(now){
     if(state==='crash'&&crashT>2.1)gameOver();
     if(state==='over'&&crashT>40)crashT=0;}
   else{camX=lerp(camX,player.x*.55,Math.min(1,dt*5));
-    const sx=(Math.random()-.5)*shake*.5,sy=(Math.random()-.5)*shake*.35;
+    const sk=fxOn?shake:0;const sx=(Math.random()-.5)*sk*.5,sy=(Math.random()-.5)*sk*.35;
     camera.position.set(camX+sx,2.55+sy-boostVis*.15,6.9+boostVis*.5);camera.lookAt(player.x*.72,1.05,-14);}
   shake=Math.max(0,shake-dt*2.2);flash=Math.max(0,flash-dt*2.4);
   const fovT=(state==='crash'||state==='over')?55:Math.min(98,62+(speed-38)*.16+boostVis*16)+fovKick;fovKick=Math.max(0,fovKick-dt*20);
   camera.fov=lerp(camera.fov,fovT,Math.min(1,dt*3));camera.updateProjectionMatrix();
 
   // post fx
-  const fu=fx.uniforms;fu.uBlur.value=boostVis*.9+(state==='crash'?.2:0);fu.uCA.value=boostVis*1.2+shake*.8+(slow>0?.5:0);
-  fu.uTime.value=time;fu.uFlash.value=flash*(state==='crash'?.5:.18);fu.uSlow.value=lerp(fu.uSlow.value,slow>0?1:0,Math.min(1,dt*4));
+  const fu=fx.uniforms;fu.uBlur.value=fxOn?boostVis*.9+(state==='crash'?.2:0):0;fu.uCA.value=fxOn?boostVis*1.2+shake*.8+(slow>0?.5:0):0;
+  fu.uTime.value=time;fu.uFlash.value=fxOn?flash*(state==='crash'?.5:.18):0;fu.uSlow.value=lerp(fu.uSlow.value,slow>0?1:0,Math.min(1,dt*4));
   fu.uRed.value=(state==='crash'||state==='over')?Math.min(.35,crashT*.3):0;
 
   // audio engine
@@ -889,7 +897,7 @@ crash=function(v){if(state==='menu'){flash=.3;burst(player.x,.9,-1.5,60,0xffa040
 function onResize(){renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 addEventListener('resize',onResize);
 
-window.__nr={bloom,fx,renderer,get state(){return state},get dist(){return dist},set dist(v){dist=v},get speed(){return speed},P,camera,scene};
+window.__nr={get godV(){return godV},get boostVis(){return boostVis},get holdT(){return holdT},keys,bloom,fx,renderer,get state(){return state},get dist(){return dist},set dist(v){dist=v},get speed(){return speed},P,camera,scene};
 $('menuBest').textContent=best?'BEST  '+best.toLocaleString():'';
 resetGame();
 if(AUTO){startGame();}
