@@ -57,6 +57,8 @@ h1.logo{font-family:Orbitron;font-weight:900;font-style:italic;font-size:clamp(5
 .stats{display:grid;grid-template-columns:repeat(4,auto);gap:10px 36px;margin-top:22px}
 .stats b{display:block;font-family:Orbitron;font-size:22px}
 .stats span{font-size:12px;letter-spacing:.25em;opacity:.75;font-weight:700}
+#godBtn{margin-top:14px;font-size:15px;padding:12px 34px;background:linear-gradient(90deg,#ffb020,#ff3d6e);box-shadow:0 0 26px #ffb02088,inset 0 0 0 1px #ffffff55}
+.ghost{background:#ffffff14!important;box-shadow:inset 0 0 0 1px #ffffff44!important;font-size:15px!important;padding:12px 34px!important;margin-top:14px!important}
 #pause h2{font-family:Orbitron;font-weight:900;font-size:56px;letter-spacing:.2em;text-shadow:0 0 24px #7a5cff}
 #tools{position:fixed;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:5}
 #tools button{width:38px;height:38px;border-radius:50%;border:1px solid #ffffff33;background:#0a0418aa;color:#fff;font-size:15px;cursor:pointer;backdrop-filter:blur(4px)}
@@ -92,6 +94,7 @@ body:not(.touch) .mob{display:none}
   <h1 class="logo">NEON RUSH</h1>
   <div class="tag">AN ENDLESS NIGHT DRIVE</div>
   <button class="btn" id="playBtn">PLAY</button>
+  <button class="btn" id="godBtn">⚡ GOD MODE</button>
   <div class="keys desk">
     <div><kbd>←</kbd><kbd>→</kbd> steer</div>
     <div><kbd>SPACE</kbd> / <kbd>↑</kbd> nitro</div>
@@ -118,7 +121,7 @@ body:not(.touch) .mob{display:none}
   <div class="best" id="overBest"></div>
 </div>
 
-<div id="pause" class="overlay hidden"><h2>PAUSED</h2><button class="btn" id="resumeBtn">RESUME</button></div>
+<div id="pause" class="overlay hidden"><h2>PAUSED</h2><button class="btn" id="resumeBtn">RESUME</button><button class="btn ghost" id="menuBtn">MAIN MENU</button></div>
 
 <div id="tools"><button id="muteBtn" title="Sound (M)">♪</button><button id="pauseBtn" title="Pause (P)">II</button></div>
 <div id="nitroBtn">NITRO</div>
@@ -477,6 +480,8 @@ function schedule(){
   }
 }
 const sfx={
+  boom(){if(!A.ctx)return;const t=A.ctx.currentTime;noise(t,1.3,1,A.sfx,'lowpass',1800,1,.002,90);noise(t,.35,.55,A.sfx,'highpass',2200,1);
+    const o=A.ctx.createOscillator();o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(28,t+.7);const g=A.ctx.createGain();env(g,t,.003,1,.9);o.connect(g);g.connect(A.sfx);o.start(t);o.stop(t+1);},
   near(combo){if(!A.ctx)return;const t=A.ctx.currentTime;noise(t,.32,.5,A.sfx,'bandpass',600,2,.01,4200);tone(t+.02,mtof(76+Math.min(combo,10)*2),.18,'square',.12,A.sfx,4000);},
   coin(){if(!A.ctx)return;const t=A.ctx.currentTime;tone(t,1318,.08,'square',.1,A.sfx);tone(t+.06,1976,.14,'square',.1,A.sfx);},
   power(){if(!A.ctx)return;const t=A.ctx.currentTime;[72,76,79,84,88].forEach((m,k)=>tone(t+k*.05,mtof(m),.18,'sawtooth',.1,A.sfx,5000));},
@@ -491,7 +496,7 @@ const sfx={
 /* ================= game state ================= */
 const LANES=[-5.4,-1.8,1.8,5.4];
 const SPAWN_Z=-430,DECOR_Z=-700,XLIM=6.05;
-let state='menu',auto=true;
+let holdT=0;let state='menu',auto=true,godMode=false,godV=50,smashes=0,smashCombo=0,smashT=0;
 let car,player,dist,score,speed,nitro,boostVis,boosting,combo,comboT,bestCombo,nearCount,coinCount,topSpeed;
 let shield,slow,magnet,tScale,shake,flash,camX,crashT,wasBoosting,edgeT,lightT,lastZone,trafficAcc,rowGap,coinAcc,powerAcc;
 const traffic=[],coins=[],powers=[],debris=[],decor=[];
@@ -541,10 +546,10 @@ function laneBlocked(l,z0,z1,ignore){for(const v of traffic){if(v===ignore||v.us
   const lane=u.change?u.change.to:u.lane;if((lane===l||u.lane===l)&&v.position.z>z0-u.L/2&&v.position.z<z1+u.L/2)return true;}return false;}
 function spawnRow(zAt=SPAWN_Z){
   const d=dist,diff=clamp(d/9000,0,1);
-  let n=1;if(Math.random()<.3+diff*.55)n++;const rowV=rnd(19,29);
+  let n=1;if(Math.random()<.3+diff*.55)n++;if(godMode&&Math.random()<.5)n++;const rowV=rnd(19,29);
   const near=new Set();for(const v of traffic){if(v.userData.fly)continue;if(Math.abs(v.position.z-zAt)<30)near.add(v.userData.lane);}
   const order=[0,1,2,3].sort(()=>Math.random()-.5);const chosen=[];
-  for(const l of order){if(chosen.length>=n)break;if(near.has(l))continue;const u=new Set([...near,...chosen,l]);if(u.size>2)continue;chosen.push(l);}
+  for(const l of order){if(chosen.length>=n)break;if(near.has(l))continue;const u=new Set([...near,...chosen,l]);if(u.size>(godMode?3:2))continue;chosen.push(l);}
   for(const l of chosen){const truck=Math.random()<.18+diff*.1;const v=truck?obtain('truck',buildTruck):obtain('car',()=>buildCar(false));
     const u=v.userData;u.lane=l;u.v=(rowV+rnd(-1.2,1.2))*(truck?.9:1);u.passed=false;u.change=null;u.fly=null;u.blinkT=0;
     v.position.set(LANES[l],0,zAt-rnd(0,14));v.rotation.set(0,0,0);for(const m of u.ind)m.material=amberOff;traffic.push(v);}
@@ -566,17 +571,18 @@ function updateTraffic(wdt,dt){
     else if(state!=='menu'||true){if(diff>.08&&v.position.z<-50&&v.position.z>-330&&Math.random()<(.05+diff*.22)*wdt){
       const dir=Math.random()<.5?-1:1;const to=u.lane+dir;
       if(to>=0&&to<4&&!laneBlocked(to,v.position.z-16,v.position.z+16,v)){u.change={from:u.lane,to,t:0,dir};}}}
-    v.position.z+=(speed-u.v)*wdt;
+    const z0=v.position.z;v.position.z+=(speed-u.v)*wdt;const crossed=z0<-(u.L/2+2)&&v.position.z>u.L/2+2;
     for(const w of u.wheels)w.rotation.x-=u.v*wdt/.37;
     if(v.position.z>45){release(v);traffic.splice(i,1);continue;}
     if(state!=='play'&&state!=='menu')continue;
     const dx=Math.abs(v.position.x-player.x),dz=Math.abs(v.position.z);
-    if(dx<u.W/2+.86&&dz<u.L/2+2.0){hit(v);continue;}
+    if(dx<u.W/2+.86&&(dz<u.L/2+2.0||crossed)){hit(v);continue;}
     if(!u.passed&&v.position.z>0){u.passed=true;const gap=dx-(u.W/2+.95);if(gap<1.2)nearMiss(v,gap);}
   }
 }
 function hit(v){
   const u=v.userData;
+  if(godMode){smash(v);return;}
   if(shield>0){shield=0;sfx.shield();flash=.6;shake=.6;
     u.fly={vx:Math.sign(v.position.x-player.x||1)*rnd(8,14),vy:rnd(9,14),vz:-speed*.6-rnd(5,15),wx:rnd(-5,5),wy:rnd(-4,4),wz:rnd(-6,6)};
     burst(v.position.x,1,v.position.z+u.L/2,90,0x4ff3ff,10);popup('SHIELD SAVED YOU','#4ff3ff');return;}
@@ -626,6 +632,41 @@ function updatePickups(dz,wdt,t){
       sfx.power();popup(PW[k].label,PW[k].css);burst(p.position.x,1.2,p.position.z,40,PW[k].col,7,3);release(p);powers.splice(i,1);}}
 }
 
+/* ---------- god mode: smash & explosions ---------- */
+const fireTex=radialTex([[0,'rgba(255,255,235,1)'],[.22,'rgba(255,214,90,.95)'],[.5,'rgba(255,90,20,.5)'],[.8,'rgba(160,10,60,.15)'],[1,'rgba(80,0,40,0)']]);
+const ringGeo=new THREE.RingGeometry(.86,1,64).rotateX(-Math.PI/2);
+const boomLight=new THREE.PointLight(0xff8a30,0,60,1.6);scene.add(boomLight);
+const booms=[];let fovKick=0;
+function explode(p,s){
+  for(let i=0;i<4;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fireTex,color:new THREE.Color(1,.9,.8).multiplyScalar(i?3:5),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+    sp.position.copy(p).add(new THREE.Vector3(rnd(-1.2,1.2),rnd(0,1.6),rnd(-1.2,1.2)));sp.scale.setScalar(.01);scene.add(sp);
+    booms.push({o:sp,t:-i*.05,life:.55+i*.16,max:(6+i*2.6)*s,kind:'fire',rise:rnd(1,3)});}
+  for(const [c,mx,lf] of [[0xff2bd6,16,.6],[0x00f0ff,10,.45]]){const r=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(4),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    r.position.set(p.x,.15,p.z);r.scale.setScalar(.01);scene.add(r);booms.push({o:r,t:0,life:lf,max:mx*s,kind:'ring'});}
+  boomLight.position.set(p.x,2.5,p.z);boomLight.intensity=260*s;
+  burst(p.x,p.y,p.z,170,0xffa040,16,6,5);burst(p.x,p.y,p.z,70,0xff2bd6,11,4,4);burst(p.x,p.y,p.z,40,0xffffff,8,3,3);
+  flash=Math.max(flash,.55);shake=Math.max(shake,1.1);fovKick=7;sfx.boom();
+}
+function updateBooms(wdt,dz,dt){
+  boomLight.intensity*=Math.exp(-dt*7);boomLight.position.z+=dz;
+  for(let i=booms.length-1;i>=0;i--){const b=booms[i];b.t+=wdt;b.o.position.z+=dz;if(b.t<0)continue;const k=b.t/b.life;
+    if(k>=1){scene.remove(b.o);b.o.material.dispose();booms.splice(i,1);continue;}
+    if(b.kind==='fire'){b.o.scale.setScalar(b.max*(1-Math.pow(1-k,3)));b.o.material.opacity=Math.pow(1-k,1.5);b.o.position.y+=b.rise*wdt;}
+    else{b.o.scale.setScalar(b.max*(1-Math.pow(1-k,2)));b.o.material.opacity=1-k;}}
+}
+function smash(v){
+  const u=v.userData;const p=v.position.clone();p.y=1;p.z=clamp(p.z,-u.L/2-2.5,1);v.position.z=Math.min(v.position.z,0);
+  smashes++;smashCombo++;smashT=2.5;const pts=250*smashCombo*(boosting?2:1);score+=pts;
+  popup(pick(['SMASHED','KABOOM','DEMOLISHED','OBLITERATED','TOTALLED'])+(smashCombo>1?' ×'+smashCombo:''),'#ffb020','+'+pts);
+  explode(p,u.kind==='truck'?1.5:1);
+  traffic.splice(traffic.indexOf(v),1);
+  const side=Math.sign(v.position.x-player.x)||(Math.random()<.5?-1:1);
+  v.updateMatrixWorld(true);
+  for(const m of [...v.children]){scene.attach(m);
+    debris.push({m,v:new THREE.Vector3(side*rnd(3,13)+rnd(-5,5),rnd(7,20),-speed*rnd(.75,1.08)-rnd(0,8)),w:new THREE.Vector3(rnd(-12,12),rnd(-12,12),rnd(-12,12))});}
+  scene.remove(v);
+}
+
 /* ---------- crash ---------- */
 function crash(v){
   state='crash';crashT=0;sfx.crash();flash=1;shake=1.4;
@@ -655,7 +696,7 @@ const hudCache={};
 function setText(id,v){if(hudCache[id]!==v){hudCache[id]=v;$(id).innerHTML=v;}}
 function updateHUD(){
   setText('score',Math.floor(score).toLocaleString());
-  setText('mult',(combo>1?'COMBO ×'+combo:'')+(boosting?'  ·  NITRO ×2':''));
+  setText('mult',godMode?`<span style="color:#ffb020;text-shadow:0 0 10px #ffb020">⚡ GOD MODE · ${smashes} SMASHED${smashCombo>1?' · ×'+smashCombo:''}</span>`:(combo>1?'COMBO ×'+combo:'')+(boosting?'  ·  NITRO ×2':''));
   setText('speed',Math.round(speed*3.6)+'<small>KM/H</small>');
   setText('dist',((dist-START_ZONE*ZONE_LEN)/1000).toFixed(2)+' KM');
   const z=zoneOf(dist);setText('zoneLbl',`<span style="color:#${new THREE.Color(z.edge).getHexString()}">${z.name}</span>`);
@@ -673,6 +714,7 @@ addEventListener('keydown',e=>{
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();
   keys[e.code]=true;audioInit();
   if((e.code==='Enter'||e.code==='Space')&&(state==='menu'||state==='over')&&!e.repeat){startGame();return;}
+  if(godMode&&state==='play'&&!e.repeat&&['ArrowUp','KeyW','ArrowDown','KeyS'].includes(e.code)){godV=Math.max(0,godV+((e.code==='ArrowUp'||e.code==='KeyW')?1:-1)/3.6);}
   if(e.code==='KeyP'||e.code==='Escape')togglePause();
   if(e.code==='KeyM')toggleMute();
 });
@@ -683,14 +725,17 @@ addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId)){ptrs.set(e.pointerI
 const endPtr=e=>{ptrs.delete(e.pointerId);recomputeTouch();};
 addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
 const nb=$('nitroBtn');nb.addEventListener('pointerdown',e=>{e.stopPropagation();touchBoost=true;});nb.addEventListener('pointerup',()=>touchBoost=false);nb.addEventListener('pointerleave',()=>touchBoost=false);
-$('playBtn').onclick=()=>{audioInit();startGame();};$('againBtn').onclick=()=>{audioInit();startGame();};
+$('playBtn').onclick=()=>{audioInit();startGame(false);};$('godBtn').onclick=()=>{audioInit();startGame(true);};$('againBtn').onclick=()=>{audioInit();startGame(godMode);};
+$('menuBtn').onclick=()=>{togglePause();godMode=false;resetGame();state='menu';auto=true;$('hud').classList.remove('on');$('menu').classList.remove('hidden');};
 $('resumeBtn').onclick=()=>togglePause();$('pauseBtn').onclick=()=>togglePause();$('muteBtn').onclick=()=>{audioInit();toggleMute();};
 function toggleMute(){A.muted=!A.muted;localStorage.setItem('neonrush.muted',A.muted?'1':'0');if(A.master)A.master.gain.setTargetAtTime(A.muted?0:.75,A.ctx.currentTime,.05);$('muteBtn').style.opacity=A.muted?.4:1;}
 $('muteBtn').style.opacity=A.muted?.4:1;
 let paused=false;
 function togglePause(){if(state!=='play'&&!paused)return;paused=!paused;$('pause').classList.toggle('hidden',!paused);if(A.ctx){paused?A.ctx.suspend():A.ctx.resume();}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause();});
-function startGame(){if(paused)togglePause();resetGame();state='play';auto=AUTO;$('menu').classList.add('hidden');$('over').classList.add('hidden');$('hud').classList.add('on');
+function startGame(god=godMode&&state!=='menu'){if(paused)togglePause();godMode=!!god;godV=50;smashes=0;smashCombo=0;smashT=0;
+  playerAccent.color.set(godMode?0xffb020:0x00f0ff).multiplyScalar(4);resetGame();state='play';
+  if(godMode){shieldMesh.material.color.set(0xffb020).multiplyScalar(2);setTimeout(()=>popup('↑ ↓ ±1 KM/H · HOLD TO ROCKET','#ffb020','SPACE = INFINITE NITRO · SMASH EVERYTHING'),900);}auto=AUTO;$('menu').classList.add('hidden');$('over').classList.add('hidden');$('hud').classList.add('on');
   setTimeout(()=>banner(zoneOf(dist),0),400);}
 
 function autopilot(){
@@ -730,18 +775,22 @@ function frame(now){
   let steer=0,boostIn=false;
   if(alive){if(state==='menu'||auto){const a=autopilot();steer=a.steer;boostIn=a.boost;}
     else{steer=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)+touchSteer;steer=clamp(steer,-1,1);
-      boostIn=!!(keys.Space||keys.ArrowUp||keys.KeyW||keys.ShiftLeft||keys.ShiftRight||touchBoost);}}
+      boostIn=godMode?!!(keys.Space||keys.ShiftLeft||keys.ShiftRight||touchBoost):!!(keys.Space||keys.ArrowUp||keys.KeyW||keys.ShiftLeft||keys.ShiftRight||touchBoost);
+      if(godMode){const acc=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
+        if(acc){holdT+=dt;if(holdT>.35)godV+=acc*Math.min(3000,15+Math.pow(holdT-.35,2)*220)*dt/3.6;}else holdT=0;
+        if(!acc&&document.body.classList.contains('touch')&&godV<70)godV+=6*dt;godV=Math.max(0,godV);}}}
   boosting=alive&&boostIn&&nitro>.02;
   if(boosting&&!wasBoosting)sfx.boost();wasBoosting=boosting;
-  if(boosting)nitro=Math.max(0,nitro-.3*dt);else if(alive)nitro=Math.min(1,nitro+.012*dt);
+  if(godMode&&state==='play')nitro=1;
+  else if(boosting)nitro=Math.max(0,nitro-.3*dt);else if(alive)nitro=Math.min(1,nitro+.012*dt);
   boostVis=lerp(boostVis,boosting?1:0,Math.min(1,dt*5));
 
   if(alive){
     player.vx=lerp(player.vx,steer*15.5,Math.min(1,dt*7.5));player.x+=player.vx*dt;
     if(Math.abs(player.x)>XLIM){player.x=Math.sign(player.x)*XLIM;player.vx*=.3;edgeT-=dt;if(edgeT<0&&speed>20){edgeT=.08;burst(player.x+Math.sign(player.x)*.95,.3,.5,6,0xffb040,4,1.5);if(state==='play'&&Math.random()<.3)sfx.edge();}}
-    const vBase=Math.min(95,43+(dist-START_ZONE*ZONE_LEN)*.0062);
+    const vBase=godMode&&state==='play'?godV:Math.min(95,43+(dist-START_ZONE*ZONE_LEN)*.0062);
     const target=vBase*(1+.45*boostVis);
-    speed=lerp(speed,target,Math.min(1,dt*(speed<vBase*.8?.9:2)));
+    speed=godMode&&state==='play'?lerp(speed,target,Math.min(1,dt*(boostVis>.05?2:8))):lerp(speed,target,Math.min(1,dt*(speed<vBase*.8?.9:2)));
   }else speed=lerp(speed,0,Math.min(1,dt*2.2));
   topSpeed=Math.max(topSpeed,speed);
 
@@ -753,15 +802,16 @@ function frame(now){
   const k=1-Math.exp(-dt*.9);for(const c of CK)P[c].lerp(T[c],k);for(const n of NK)P[n]=lerp(P[n],T[n],k);
 
   // world scroll
-  road.material.uniforms.uOff.value+=dz;ground.material.uniforms.uOff.value+=dz;
+  road.material.uniforms.uOff.value=(road.material.uniforms.uOff.value+dz)%660;ground.material.uniforms.uOff.value=(ground.material.uniforms.uOff.value+dz)%660;
   moveDecor(dz);spawnDecor(dz,dist+LOOKAHEAD);
 
   // spawns
   if(state==='play'||state==='menu'){
-    trafficAcc+=dz;rowGap=Math.max(15,38-(dist-START_ZONE*ZONE_LEN)*.0024);
+    trafficAcc+=dz;rowGap=godMode?17:Math.max(15,38-(dist-START_ZONE*ZONE_LEN)*.0024);
     if(trafficAcc>rowGap){trafficAcc=0;spawnRow();}
     coinAcc+=dz;if(coinAcc>150){coinAcc=0;spawnCoins();}
-    powerAcc+=dz;if(powerAcc>820){powerAcc=0;spawnPower();}
+    powerAcc+=dz;if(powerAcc>820&&!godMode){powerAcc=0;spawnPower();}
+    if(godMode){smashT-=dt;if(smashT<=0)smashCombo=0;}
   }
   updateTraffic(wdt,dt);updatePickups(dz,wdt,time);
 
@@ -774,13 +824,15 @@ function frame(now){
     car.position.y=Math.sin(time*31)*.012*(speed/60);
     for(const w of car.userData.wheels)w.rotation.x-=speed*dt/.37;
     for(const f of car.userData.flames){f.scale.z=lerp(f.scale.z,boosting?rnd(1.6,2.6):.01,Math.min(1,dt*14));f.visible=f.scale.z>.05;}
-    shieldMesh.visible=shield>0;shieldMesh.rotation.y+=dt;shieldMesh.material.opacity=.3+.15*Math.sin(time*6);
+    shieldMesh.visible=shield>0||godMode;shieldMesh.rotation.y+=dt;shieldMesh.material.opacity=.3+.15*Math.sin(time*6);
     magnetMesh.visible=magnet>0;magnetMesh.rotation.y+=dt*3;magnetMesh.scale.setScalar(1+.08*Math.sin(time*8));
   }
   // debris
-  for(const d of debris){d.v.y-=22*wdt;d.m.position.addScaledVector(d.v,wdt);d.m.position.z+=dz;
+  for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.v.y-=22*wdt;d.m.position.addScaledVector(d.v,wdt);d.m.position.z+=dz;
     d.m.rotation.x+=d.w.x*wdt;d.m.rotation.y+=d.w.y*wdt;d.m.rotation.z+=d.w.z*wdt;
-    if(d.m.position.y<.12&&d.v.y<0){d.m.position.y=.12;d.v.y*=-.35;d.v.x*=.7;d.v.z*=.7;d.w.multiplyScalar(.6);}}
+    if(d.m.position.y<.12&&d.v.y<0){d.m.position.y=.12;d.v.y*=-.35;d.v.x*=.7;d.v.z*=.7;d.w.multiplyScalar(.6);}
+    if(d.m.position.z>60||d.m.position.z<-900){scene.remove(d.m);debris.splice(i,1);}}
+  updateBooms(wdt,dz,dt);
   updateSparks(wdt,dz);
 
   // speed lines & rain
@@ -812,7 +864,7 @@ function frame(now){
     const sx=(Math.random()-.5)*shake*.5,sy=(Math.random()-.5)*shake*.35;
     camera.position.set(camX+sx,2.55+sy-boostVis*.15,6.9+boostVis*.5);camera.lookAt(player.x*.72,1.05,-14);}
   shake=Math.max(0,shake-dt*2.2);flash=Math.max(0,flash-dt*2.4);
-  const fovT=(state==='crash'||state==='over')?55:62+(speed-38)*.16+boostVis*16;
+  const fovT=(state==='crash'||state==='over')?55:Math.min(98,62+(speed-38)*.16+boostVis*16)+fovKick;fovKick=Math.max(0,fovKick-dt*20);
   camera.fov=lerp(camera.fov,fovT,Math.min(1,dt*3));camera.updateProjectionMatrix();
 
   // post fx
@@ -821,8 +873,8 @@ function frame(now){
   fu.uRed.value=(state==='crash'||state==='over')?Math.min(.35,crashT*.3):0;
 
   // audio engine
-  if(A.ctx){const e=A.eng,t=A.ctx.currentTime;const f=40+speed*1.05+boostVis*25;
-    e.o1.frequency.setTargetAtTime(f,t,.05);e.o2.frequency.setTargetAtTime(f*.502,t,.05);e.lp.frequency.setTargetAtTime(260+speed*11+boostVis*700,t,.08);
+  if(A.ctx){const e=A.eng,t=A.ctx.currentTime;const f=Math.min(1400,40+speed*1.05+boostVis*25);
+    e.o1.frequency.setTargetAtTime(f,t,.05);e.o2.frequency.setTargetAtTime(f*.502,t,.05);e.lp.frequency.setTargetAtTime(Math.min(9000,260+speed*11+boostVis*700),t,.08);
     e.g.gain.setTargetAtTime(state==='play'?.07:state==='menu'?.025:0,t,.15);}
 
   if(state==='play')updateHUD();
